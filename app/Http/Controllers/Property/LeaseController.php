@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Property;
 
 use App\Http\Controllers\Controller;
+use App\Models\Customer;
 use App\Models\Property\Lease;
 use App\Models\Hotel\Property;
 use App\Models\Hotel\Room;
@@ -18,8 +19,8 @@ class LeaseController extends Controller
         $this->authorize('view rooms'); // reuse permission or create a specific one later
 
         if ($request->ajax()) {
-            $leases = Lease::with(['property', 'room', 'tenant'])
-                ->where('branch_id', Auth::user()->branch_id)
+            $leases = Lease::with(['property', 'room', 'tenant.customer'])
+                ->where('branch_id', $this->branchId())
                 ->select('leases.*');
 
             return DataTables::of($leases)
@@ -30,7 +31,7 @@ class LeaseController extends Controller
                     }
                     return $l->property->name ?? 'N/A';
                 })
-                ->addColumn('tenant_name', fn($l) => $l->tenant->name ?? 'N/A')
+                ->addColumn('tenant_name', fn($l) => $l->tenant?->customer?->name ?? $l->tenant?->full_name ?? 'N/A')
                 ->addColumn('period', function ($l) {
                     $start = $l->start_date ? $l->start_date->format('M d, Y') : 'N/A';
                     $end = $l->end_date ? $l->end_date->format('M d, Y') : 'N/A';
@@ -67,10 +68,11 @@ class LeaseController extends Controller
                 ->make(true);
         }
 
-        $totalLeases = Lease::where('branch_id', Auth::user()->branch_id)->count();
-        $activeLeases = Lease::where('branch_id', Auth::user()->branch_id)->where('status', 'active')->count();
-        $expiredLeases = Lease::where('branch_id', Auth::user()->branch_id)->where('status', 'expired')->count();
-        $overdueLeases = Lease::where('branch_id', Auth::user()->branch_id)->where('payment_status', 'overdue')->count();
+        $branchId = $this->branchId();
+        $totalLeases = Lease::where('branch_id', $branchId)->count();
+        $activeLeases = Lease::where('branch_id', $branchId)->where('status', 'active')->count();
+        $expiredLeases = Lease::where('branch_id', $branchId)->where('status', 'expired')->count();
+        $overdueLeases = Lease::where('branch_id', $branchId)->where('payment_status', 'overdue')->count();
 
         return view('property.leases.index', compact('totalLeases', 'activeLeases', 'expiredLeases', 'overdueLeases'));
     }
@@ -81,9 +83,12 @@ class LeaseController extends Controller
 
         $properties = Property::orderBy('name')->get();
         $rooms = Room::orderBy('room_number')->get();
-        $tenants = Tenant::orderBy('first_name')->get();
+        $customers = Customer::where('company_id', Auth::user()->company_id)
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get();
 
-        return view('property.leases.create', compact('properties', 'rooms', 'tenants'));
+        return view('property.leases.create', compact('properties', 'rooms', 'customers'));
     }
 
     public function store(Request $request)
@@ -93,7 +98,7 @@ class LeaseController extends Controller
         $request->validate([
             'property_id' => 'required|exists:properties,id',
             'room_id' => 'nullable|exists:rooms,id',
-            'tenant_id' => 'required|exists:tenants,id',
+            'customer_id' => 'required|exists:customers,id',
             'start_date' => 'required|date',
             'end_date' => 'required|date|after:start_date',
             'monthly_rent' => 'required|numeric|min:0',
@@ -106,11 +111,15 @@ class LeaseController extends Controller
             'notes' => 'nullable|string',
         ]);
 
+        $customer = Customer::where('company_id', Auth::user()->company_id)
+            ->findOrFail($request->customer_id);
+        $tenant = Tenant::findOrCreateFromCustomer($customer);
+
         $lease = Lease::create([
             'lease_number' => (new Lease())->generateLeaseNumber(),
             'property_id' => $request->property_id,
             'room_id' => $request->room_id,
-            'tenant_id' => $request->tenant_id,
+            'tenant_id' => $tenant->id,
             'start_date' => $request->start_date,
             'end_date' => $request->end_date,
             'monthly_rent' => $request->monthly_rent,
@@ -125,7 +134,7 @@ class LeaseController extends Controller
             'terms_conditions' => $request->terms_conditions,
             'special_conditions' => $request->special_conditions,
             'notes' => $request->notes,
-            'branch_id' => Auth::user()->branch_id,
+            'branch_id' => $this->branchId(),
             'company_id' => Auth::user()->company_id,
             'created_by' => Auth::id(),
         ]);
@@ -144,6 +153,11 @@ class LeaseController extends Controller
         }
         $lease->delete();
         return redirect()->route('leases.index')->with('success', 'Lease deleted successfully.');
+    }
+
+    private function branchId(): int
+    {
+        return (int) (session('branch_id') ?? current_branch_id() ?? Auth::user()->branch_id ?? 1);
     }
 }
 

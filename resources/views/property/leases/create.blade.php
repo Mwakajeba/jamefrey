@@ -55,13 +55,16 @@
                         <div class="col-md-4">
                             <div class="mb-3">
                                 <label class="form-label">Tenant <span class="text-danger">*</span></label>
-                                <select name="tenant_id" class="form-select select2-single @error('tenant_id') is-invalid @enderror" required>
-                                    <option value="">Select Tenant</option>
-                                    @foreach(($tenants ?? []) as $tenant)
-                                        <option value="{{ $tenant->id }}" {{ old('tenant_id') == $tenant->id ? 'selected' : '' }}>{{ $tenant->full_name }} ({{ $tenant->phone }})</option>
+                                <select name="customer_id" class="form-select select2-single @error('customer_id') is-invalid @enderror" required>
+                                    <option value="">Select Customer</option>
+                                    @foreach(($customers ?? []) as $customer)
+                                        <option value="{{ $customer->id }}" {{ old('customer_id') == $customer->id ? 'selected' : '' }}>{{ $customer->name }}{{ $customer->phone ? ' (' . $customer->phone . ')' : '' }}</option>
                                     @endforeach
                                 </select>
-                                @error('tenant_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                @error('customer_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                @if(($customers ?? collect())->isEmpty())
+                                    <small class="text-muted">No customers found. <a href="{{ route('customers.create') }}">Add a customer</a> first.</small>
+                                @endif
                             </div>
                         </div>
                     </div>

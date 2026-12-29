@@ -3,6 +3,7 @@
 namespace App\Models\Property;
 
 use App\Models\Company;
+use App\Models\Customer;
 use App\Models\User;
 use App\Traits\LogsActivity;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -16,6 +17,7 @@ class Tenant extends Model
     use HasFactory, SoftDeletes, LogsActivity;
 
     protected $fillable = [
+        'customer_id',
         'tenant_number',
         'first_name',
         'last_name',
@@ -53,6 +55,39 @@ class Tenant extends Model
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    public static function findOrCreateFromCustomer(Customer $customer): self
+    {
+        $nameParts = preg_split('/\s+/', trim((string) $customer->name), 2) ?: [];
+        $attributes = [
+            'first_name' => $nameParts[0] ?: $customer->name,
+            'last_name' => $nameParts[1] ?? '',
+            'email' => $customer->email,
+            'phone' => $customer->phone,
+            'status' => $customer->status === 'active' ? 'active' : 'inactive',
+            'company_id' => $customer->company_id,
+            'created_by' => auth()->id(),
+        ];
+
+        $tenant = static::where('company_id', $customer->company_id)
+            ->where('customer_id', $customer->id)
+            ->first();
+
+        if ($tenant) {
+            $tenant->update($attributes);
+            return $tenant;
+        }
+
+        $attributes['customer_id'] = $customer->id;
+        $attributes['tenant_number'] = (new static())->generateTenantNumber();
+
+        return static::create($attributes);
     }
 
     public function createdBy(): BelongsTo

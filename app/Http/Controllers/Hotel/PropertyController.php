@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Hotel;
 use App\Http\Controllers\Controller;
 use App\Models\Hotel\Property;
 use App\Models\Property\Lease;
+use App\Services\PropertyInventoryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -174,6 +175,8 @@ class PropertyController extends Controller
                 'created_by' => Auth::id()
             ]);
 
+            app(PropertyInventoryService::class)->sync($property);
+
             DB::commit();
             
             return redirect()->route('properties.index')
@@ -251,6 +254,8 @@ class PropertyController extends Controller
                 'amenities' => $amenities
             ]);
 
+            app(PropertyInventoryService::class)->sync($property->fresh());
+
             DB::commit();
             
             return redirect()->route('properties.show', $property)
@@ -277,6 +282,7 @@ class PropertyController extends Controller
                 return redirect()->back()
                     ->with('error', 'Cannot delete property: it has related ' . ($hasRooms ? 'rooms' : ($hasBookings ? 'bookings' : 'leases')) . '.');
             }
+            app(PropertyInventoryService::class)->deactivate($property);
             $property->delete();
             
             return redirect()->route('properties.index')

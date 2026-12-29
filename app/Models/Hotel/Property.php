@@ -4,6 +4,7 @@ namespace App\Models\Hotel;
 
 use App\Models\Branch;
 use App\Models\Company;
+use App\Models\Inventory\Item;
 use App\Models\User;
 use App\Models\Property\Lease;
 use App\Traits\LogsActivity;
@@ -37,7 +38,8 @@ class Property extends Model
         'contact_email',
         'branch_id',
         'company_id',
-        'created_by'
+        'created_by',
+        'inventory_item_id',
     ];
 
     protected $casts = [
@@ -61,6 +63,11 @@ class Property extends Model
     public function createdBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function inventoryItem(): BelongsTo
+    {
+        return $this->belongsTo(Item::class, 'inventory_item_id');
     }
 
     public function rooms(): HasMany

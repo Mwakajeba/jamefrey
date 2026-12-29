@@ -142,6 +142,15 @@ class LeaseController extends Controller
         return redirect()->route('leases.index')->with('success', 'Lease created successfully.');
     }
 
+    public function show(Lease $lease)
+    {
+        $this->authorize('view rooms');
+
+        $lease->load(['property', 'room', 'tenant.customer', 'branch', 'createdBy']);
+
+        return view('property.leases.show', compact('lease'));
+    }
+
     public function edit(Lease $lease)
     {
         $this->authorize('edit room');

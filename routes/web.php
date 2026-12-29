@@ -2316,9 +2316,7 @@ Route::prefix('leases')->name('leases.')->group(function () {
     Route::post('/', [App\Http\Controllers\Property\LeaseController::class, 'store'])->name('store');
     Route::get('/{lease}/edit', [App\Http\Controllers\Property\LeaseController::class, 'edit'])->name('edit');
     Route::put('/{lease}', [App\Http\Controllers\Property\LeaseController::class, 'update'])->name('update');
-    Route::get('/{id}', function ($id) {
-        return view('property.leases.show', compact('id'));
-    })->name('show');
+    Route::get('/{lease}', [App\Http\Controllers\Property\LeaseController::class, 'show'])->name('show');
 });
 
 // Tenant Management Routes (for future CRUD operations)

@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('properties', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->enum('type', ['hotel', 'building', 'apartment', 'house', 'commercial', 'office']);
+            $table->enum('type', ['hotel', 'building', 'apartment', 'house', 'commercial', 'office', 'retail', 'warehouse', 'residential']);
             $table->text('address');
             $table->string('city')->nullable();
             $table->string('state')->nullable();

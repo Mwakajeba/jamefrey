@@ -2314,12 +2314,11 @@ Route::prefix('leases')->name('leases.')->group(function () {
     Route::get('/', [App\Http\Controllers\Property\LeaseController::class, 'index'])->name('index');
     Route::get('/create', [App\Http\Controllers\Property\LeaseController::class, 'create'])->name('create');
     Route::post('/', [App\Http\Controllers\Property\LeaseController::class, 'store'])->name('store');
+    Route::get('/{lease}/edit', [App\Http\Controllers\Property\LeaseController::class, 'edit'])->name('edit');
+    Route::put('/{lease}', [App\Http\Controllers\Property\LeaseController::class, 'update'])->name('update');
     Route::get('/{id}', function ($id) {
         return view('property.leases.show', compact('id'));
     })->name('show');
-    Route::get('/{id}/edit', function ($id) {
-        return view('property.leases.edit', compact('id'));
-    })->name('edit');
 });
 
 // Tenant Management Routes (for future CRUD operations)

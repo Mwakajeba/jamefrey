@@ -142,6 +142,76 @@ class LeaseController extends Controller
         return redirect()->route('leases.index')->with('success', 'Lease created successfully.');
     }
 
+    public function edit(Lease $lease)
+    {
+        $this->authorize('edit room');
+
+        $lease->load(['tenant.customer']);
+        $properties = Property::orderBy('name')->get();
+        $rooms = Room::orderBy('room_number')->get();
+        $selectedCustomerId = $lease->tenant?->customer_id;
+        $customers = Customer::where('company_id', Auth::user()->company_id)
+            ->where(function ($query) use ($selectedCustomerId) {
+                $query->where('status', 'active');
+                if ($selectedCustomerId) {
+                    $query->orWhere('id', $selectedCustomerId);
+                }
+            })
+            ->orderBy('name')
+            ->get();
+
+        return view('property.leases.edit', compact('lease', 'properties', 'rooms', 'customers', 'selectedCustomerId'));
+    }
+
+    public function update(Request $request, Lease $lease)
+    {
+        $this->authorize('edit room');
+
+        $request->validate([
+            'property_id' => 'required|exists:properties,id',
+            'room_id' => 'nullable|exists:rooms,id',
+            'customer_id' => 'required|exists:customers,id',
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after:start_date',
+            'monthly_rent' => 'required|numeric|min:0',
+            'security_deposit' => 'nullable|numeric|min:0',
+            'rent_due_day' => 'required|integer|min:1|max:31',
+            'late_fee_amount' => 'nullable|numeric|min:0',
+            'late_fee_grace_days' => 'nullable|integer|min:0',
+            'status' => 'required|in:draft,active,expired,terminated,renewed',
+            'payment_status' => 'required|in:current,overdue,partial',
+            'terms_conditions' => 'nullable|string',
+            'special_conditions' => 'nullable|string',
+            'notes' => 'nullable|string',
+        ]);
+
+        $customer = Customer::where('company_id', Auth::user()->company_id)
+            ->findOrFail($request->customer_id);
+        $tenant = Tenant::findOrCreateFromCustomer($customer);
+        $securityDeposit = $request->security_deposit ?? 0;
+
+        $lease->update([
+            'property_id' => $request->property_id,
+            'room_id' => $request->room_id,
+            'tenant_id' => $tenant->id,
+            'start_date' => $request->start_date,
+            'end_date' => $request->end_date,
+            'monthly_rent' => $request->monthly_rent,
+            'security_deposit' => $securityDeposit,
+            'deposit_balance' => $securityDeposit - ($lease->paid_deposit ?? 0),
+            'late_fee_amount' => $request->late_fee_amount ?? 0,
+            'late_fee_grace_days' => $request->late_fee_grace_days ?? 0,
+            'rent_due_day' => $request->rent_due_day,
+            'status' => $request->status,
+            'payment_status' => $request->payment_status,
+            'terms_conditions' => $request->terms_conditions,
+            'special_conditions' => $request->special_conditions,
+            'notes' => $request->notes,
+        ]);
+
+        return redirect()->route('leases.index')->with('success', 'Lease updated successfully.');
+    }
+
     public function destroy(Lease $lease)
     {
         $this->authorize('delete room'); // reuse permission

@@ -1,0 +1,4 @@
+.env
+cookies.txt
+smartaccounting_db
+storage/logs/*.log

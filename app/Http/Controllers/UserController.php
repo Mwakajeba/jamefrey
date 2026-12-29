@@ -140,7 +140,7 @@ class UserController extends Controller
             // Validate the request - direct user creation only
             $rules = [
                 'name' => 'required|string|max:255',
-                'email' => 'required|email|max:255|unique:users,email,NULL,id,company_id,' . current_company_id(),
+                'email' => 'nullable|email|max:255|unique:users,email,NULL,id,company_id,' . current_company_id(),
                 'phone' => 'required|string|max:20|unique:users,phone,NULL,id,company_id,' . current_company_id(),
                 'role_id' => 'required|exists:roles,id',
                 'status' => 'required|in:active,inactive',
@@ -167,7 +167,7 @@ class UserController extends Controller
             $user = User::create([
                     'name' => $request->name,
                     'phone' => $this->formatPhoneNumber($request->phone),
-                    'email' => $request->email,
+                    'email' => $request->filled('email') ? $request->email : null,
                     'password' => Hash::make($request->password), // Temporary, will be updated by PasswordService
                     'company_id' => current_company_id(),
                     'status' => $request->status,
@@ -275,7 +275,7 @@ class UserController extends Controller
 
             $rules = [
                 'name' => 'required|string|max:255',
-                'email' => 'required|email|max:255|unique:users,email,' . $user->id . ',id,company_id,' . current_company_id(),
+                'email' => 'nullable|email|max:255|unique:users,email,' . $user->id . ',id,company_id,' . current_company_id(),
                 'phone' => 'required|string|max:20|unique:users,phone,' . $user->id . ',id,company_id,' . current_company_id(),
                 'role_id' => 'required|exists:roles,id',
                 'status' => 'required|in:active,inactive',
@@ -297,7 +297,7 @@ class UserController extends Controller
             $userData = [
                 'name' => $request->name,
                 'phone' => $this->formatPhoneNumber($request->phone),
-                'email' => $request->email,
+                'email' => $request->filled('email') ? $request->email : null,
                 'status' => $request->status,
                 'is_active' => $request->status === 'active' ? 'yes' : 'no',
             ];

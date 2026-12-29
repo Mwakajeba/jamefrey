@@ -69,6 +69,13 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 });
 
+// Biometric device API (API key/secret)
+Route::prefix('biometric')->group(function () {
+    Route::post('/punch', [App\Http\Controllers\Api\BiometricApiController::class, 'receivePunch']);
+    Route::post('/punches', [App\Http\Controllers\Api\BiometricApiController::class, 'receiveBulkPunches']);
+    Route::get('/status', [App\Http\Controllers\Api\BiometricApiController::class, 'getStatus']);
+});
+
 // ==================== WEBHOOK ROUTES (No Authentication Required) ====================
 Route::prefix('webhooks')->group(function () {
     Route::post('/lipisha', [App\Http\Controllers\WebhookController::class, 'lipisha']);

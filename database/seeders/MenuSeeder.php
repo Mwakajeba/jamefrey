@@ -207,6 +207,14 @@ class MenuSeeder extends Seeder
                 ],
             ],
 
+            'HR & Payroll' => [
+                'icon' => 'bx bx-user',
+                'visibleRoutes' => [
+                    ['name' => 'HR & Payroll', 'route' => 'hr-payroll.index'],
+                ],
+                'hiddenRoutes' => [],
+            ],
+
             // Add Change Branch menu under Dashboard
             'Change Branch' => [
                 'icon' => 'bx bx-transfer',

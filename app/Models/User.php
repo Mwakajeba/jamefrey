@@ -50,6 +50,16 @@ class User extends Authenticatable
         return $this->belongsTo(Branch::class);
     }
 
+    public function employee()
+    {
+        return $this->hasOne(\App\Models\Hr\Employee::class, 'user_id');
+    }
+
+    public function getEmployeeIdAttribute()
+    {
+        return $this->employee?->id;
+    }
+
     public function branches()
     {
         // Many-to-many assigned branches via pivot table `branch_user`

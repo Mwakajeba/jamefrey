@@ -2599,6 +2599,9 @@ Route::prefix('cmcs')->name('cmcs.')->middleware(['auth', 'require.branch'])->gr
     Route::post('/reporting', [App\Http\Controllers\Cmcs\ActivityReportController::class, 'store'])->name('reporting.store');
 });
 
+// HR & Payroll
+require __DIR__.'/hr.php';
+
 // LIPISHA Webhook (no authentication required, uses signature verification)
 Route::post('/api/lipisha/webhook', [App\Http\Controllers\Api\LipishaWebhookController::class, 'handle'])
     ->name('api.lipisha.webhook')
